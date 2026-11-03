@@ -97,6 +97,11 @@
                             "sclang")
         sclang-auto-scroll-post-buffer t))
 
+
+(add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
+(require 'tidal-highlight)
+
+
 (defun eay/live-coding-setup ()
   (interactive)
   (require 'tidal)
