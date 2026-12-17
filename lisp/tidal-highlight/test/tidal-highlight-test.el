@@ -1,0 +1,107 @@
+;;; tidal-highlight-test.el --- Tests -*- lexical-binding: t; -*-
+(require 'ert)
+(require 'haskell-mode-autoloads)
+(require 'tidal-highlight)
+
+(ert-deftest tidal-highlight-coordinates ()
+  (with-temp-buffer
+    (insert "\nd1 $ s \"bd sn\"")
+    (let (tidal-highlight--buffer (tidal-highlight--next-id 0))
+      (should (equal (tidal-highlight--inject 2 (point-max))
+                     "d1 $ s (deltaContext 0 0 \"bd sn\")"))
+      (tidal-highlight--flash 0.5 1 1 3 1)
+      (let ((ov (car (overlays-at 10))))
+        (should (eq (overlay-get ov 'face) 'tidal-highlight-event))
+        (should (equal (buffer-substring (overlay-start ov) (overlay-end ov)) "bd"))))))
+
+(ert-deftest tidal-highlight-theme ()
+  (should (eq (face-attribute 'tidal-highlight-event :inherit) 'highlight))
+  (dolist (color '("white" "black"))
+    (let ((old (face-attribute 'highlight :background)))
+      (unwind-protect
+          (progn
+            (set-face-background 'highlight color)
+            (should (equal (face-background 'tidal-highlight-event nil t) color)))
+        (set-face-attribute 'highlight nil :background old)))))
+
+(ert-deftest tidal-highlight-remap ()
+  (with-temp-buffer
+    (tidal-mode)
+    (tidal-highlight-mode 1)
+    (should (eq (key-binding (kbd "C-c C-c")) 'tidal-highlight-eval-line))
+    (tidal-highlight-mode -1)
+    (should (eq (key-binding (kbd "C-c C-c")) 'tidal-run-line))))
+
+(ert-deftest tidal-highlight-newline-before-pattern ()
+  (with-temp-buffer
+    (insert "d1 $ s \"bd sn\"")
+    (let* (tidal-highlight--buffer
+           (code (tidal-highlight--inject 1 (point-max))))
+      (should (string-match "deltaContext \\([0-9]+\\) \\([0-9]+\\)" code))
+      (let ((col (1+ (string-to-number (match-string 1 code))))
+            (row (1+ (string-to-number (match-string 2 code)))))
+        (goto-char (point-min))
+        (newline)
+        (tidal-highlight--flash 0.5 col row (+ col 2) row)
+        (let ((ov (car (overlays-in (point-min) (point-max)))))
+          (should (equal (buffer-substring (overlay-start ov) (overlay-end ov)) "bd")))))))
+
+(ert-deftest tidal-highlight-six-channels ()
+  (with-temp-buffer
+    (let (tidal-highlight--buffer (tidal-highlight--next-id 0))
+      (dotimes (i 6) (insert (format "  d%d $ s \"bd\"\n" (1+ i))))
+      (tidal-highlight--inject 1 (point-max))
+      (dotimes (i 6)
+        (let ((event (list 1 1 (1+ i) 3 (1+ i))))
+          (tidal-highlight--dispatch nil event)
+          (tidal-highlight--dispatch 2 event)))
+      (let ((timers (tidal-highlight--source-timers (gethash 3 tidal-highlight--anchors))))
+        (should (= 2 (length timers)))
+        (tidal-highlight--sent "  d3 silence")
+        (dolist (timer timers) (should-not (memq timer timer-list))))
+      (should (= 5 (length (overlays-in 1 (point-max)))))
+      (tidal-highlight--inject 1 (point-max))
+      (tidal-highlight--dispatch nil '(1 1 3 3 3))
+      (tidal-highlight--dispatch -1 '(1 1 7 3 7))
+      (should (= 5 (length (overlays-in 1 (point-max)))))
+      (tidal-highlight--dispatch nil '(1 1 7 3 7))
+      (should (= 6 (length (overlays-in 1 (point-max)))))
+      (tidal-highlight--sent "d1 $ silence")
+      (tidal-highlight--sent " mapM_ ($ silence) [d2]")
+      (should (= 4 (length (overlays-in 1 (point-max)))))
+      (tidal-highlight--sent "hush")
+      (should-not (overlays-in 1 (point-max)))
+      (should (zerop (hash-table-count tidal-highlight--anchors))))))
+
+(ert-deftest tidal-highlight-osc-after-hush ()
+  (with-temp-buffer
+    (insert "d1 $ s \"bd\"")
+    (let ((tidal-highlight--next-id 0) tidal-highlight--buffer
+          (packet (concat "/editor/highlights\0\0" ",iiiiiii\0\0\0\0"
+                          (apply #'unibyte-string
+                                 (cl-loop for n in '(1 10 0 1 1 3 1)
+                                          append (list 0 0 0 n))))))
+      (tidal-highlight--inject 1 (point-max))
+      (tidal-highlight--parse-packet packet 0 (length packet) (- (float-time) 2))
+      (should-not (overlays-in 1 (point-max)))
+      (tidal-highlight--parse-packet packet 0 (length packet) (+ (float-time) 0.02))
+      (sleep-for 0.035)
+      (should (overlays-in 1 (point-max)))
+      (tidal-highlight--sent "hush")
+      (tidal-highlight--inject 1 (point-max))
+      (tidal-highlight--parse-packet packet 0 (length packet))
+      (should-not (overlays-in 1 (point-max))))))
+
+(ert-deftest tidal-highlight-block-pulses-after-evaluation ()
+  (with-temp-buffer
+    (insert "d1 $ s \"bd\"\n  # gain 0.8\n")
+    (goto-char (point-min))
+    (let (evaluated pulsed)
+      (cl-letf (((symbol-function 'tidal-highlight-eval-region)
+                 (lambda (beg end) (setq evaluated (list beg end))))
+                ((symbol-function 'pulse-momentary-highlight-region)
+                 (lambda (beg end)
+                   (should (equal evaluated (list beg end)))
+                   (setq pulsed (buffer-substring-no-properties beg end)))))
+        (tidal-highlight-eval-block))
+      (should (equal pulsed (buffer-string))))))

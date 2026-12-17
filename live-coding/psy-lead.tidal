@@ -1,0 +1,16 @@
+-- F# harmonic minor, two-cycle phrase. Load psy-lead.scd first.
+d8 $ n (scale "harmonicMinor" "<[0 2 4 6 7 ~ 6 4 2 4 6 9 7 6 4 ~] [0 ~ 2 3 6 7 9 12 13 14 13 11 8 7 6 7]>" |+ "fs4")
+  # s "psylead"
+  # legato "0.82 0.62 0.72 0.58"
+  # voice (range 0.28 0.86 $ slow 4 sine)
+  # detune 0.065
+  # pan "0.43 0.54 0.47 0.58"
+  # gain "0.62 0.48 0.53 0.46"
+  # delay 0.29
+  # delayt (3/16)
+  # delayfb 0.36
+  # lock 1
+  # room 0.10
+  # size 0.30
+
+-- Stop just this lead with d8 silence.

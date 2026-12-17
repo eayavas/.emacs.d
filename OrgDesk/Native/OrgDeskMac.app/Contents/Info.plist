@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>OrgDesk</string>
+<key>CFBundleIdentifier</key><string>local.emacs.OrgDeskMac</string>
+<key>CFBundleName</key><string>OrgDesk</string>
+<key>CFBundleDisplayName</key><string>OrgDesk</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleShortVersionString</key><string>2.2</string>
+<key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+<key>LSUIElement</key><true/><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>orgdesk</string></array></dict></array>
+</dict></plist>

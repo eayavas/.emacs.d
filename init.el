@@ -77,9 +77,9 @@
   :after evil
   :config
   (setq tidal-interpreter "ghci")
-  (evil-define-key 'normal tidal-mode-map (kbd "RET") #'tidal-run-multiple-lines)
-  (evil-define-key 'normal tidal-mode-map (kbd "S-RET") #'tidal-run-line)
   (evil-define-key '(normal insert visual) tidal-mode-map (kbd "C-.") #'eay/tidal-hush))
+
+(setq tidal-boot-script-path (expand-file-name "BootTidal-custom.hs" user-emacs-directory))
 
 (use-package sclang
   :ensure nil
@@ -99,7 +99,19 @@
 
 
 (add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
+(require 'tidal-samples)
+(with-eval-after-load 'tidal
+  (define-key tidal-mode-map (kbd "C-c s") #'tidal-samples))
+
+(add-to-list 'load-path (expand-file-name "lisp/tidal-highlight" user-emacs-directory))
 (require 'tidal-highlight)
+(add-hook 'tidal-mode-hook #'tidal-highlight-mode)
+(with-eval-after-load 'evil
+  (evil-define-key 'normal tidal-mode-map (kbd "RET") #'tidal-run-multiple-lines)
+  (evil-define-key 'normal tidal-mode-map (kbd "S-RET") #'tidal-run-line))
+
+(when (fboundp 'eay/tidal-maybe-reset-cycles)
+  (advice-add 'tidal-highlight-eval-region :before #'eay/tidal-maybe-reset-cycles))
 
 
 (defun eay/live-coding-setup ()
@@ -154,8 +166,15 @@
             (message "Emacs started in %s seconds." (emacs-init-time))))
 
 (custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
  '(custom-safe-themes
-   '("06fb105dd2579d705c27265d300a8dddab5e8d16562788c0b0a5c629af969079"
+   '("384e771aae814b73e18d69b057af9707247962a2c8307e0c6232d001f9962ff5"
+     "b900b638f91e1705bbdfbabeab3ddda6c85cffcb1aa9738f0ed4aae1ad757e98"
+     "530e730924892af285af79d88339048da48c572a3c974882682eadb9881fb051"
+     "06fb105dd2579d705c27265d300a8dddab5e8d16562788c0b0a5c629af969079"
      "d6d4e0512dcaae663f7bd304557d6bc8b78c576be5af9c0b62b8447fb79b5fde"
      "a88cbf5f51d1021c5cb82a89136f5c65e60b117fc7893e4087a55a1617675210"
      "5f843ef0d18f55ef9b1e72ac9aaa59efdd698ee31781a86f7a054047a036bd08"
@@ -165,4 +184,9 @@
      default))
  '(package-selected-packages '(auto-dark doric-themes evil-collection tidal)))
 
-(custom-set-faces)
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ )
